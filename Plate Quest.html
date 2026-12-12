@@ -1,0 +1,1044 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Plate Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A plate tectonics simulator game for middle school students. Players choose two colliding plates, run an animated cross-section and watch trenches, volcanoes and fold mountains form, then predict which plate sinks, solve mystery boundaries, tap parts of the cross-section and recreate real places like the Andes. A teacher view shows which concepts the class is missing. Also called a convergent boundary lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: one centred column (720px) for students, scene art as the hero of every stage;
+   the teacher view widens to a 1040px dashboard. */
+:root{
+  --bg:#EDF3F6; --surface:#FFFFFF; --surface-2:#F4F8FA; --ink:#12232E; --muted:#4A5E69; --line:#C6D5DC;
+  --primary:#12627F; --on-primary:#FFFFFF; --primary-soft:#D6ECF3;
+  --good:#17703F; --good-soft:#DCF2E5; --bad:#A8231B; --bad-soft:#FBE4E1; --warn:#7A4F00; --warn-soft:#FDEFC8;
+  --sky:#E3F1F8; --sea:#86C8E0; --lith:#CDBA9E; --lith2:#BBA583; --asth:#F2A25F; --asth-deep:#E27A3A;
+  --ocean-old:#274F63; --ocean-young:#4B7F97; --cont:#8D6A4B; --volc:#5E4636; --magma:#E5412D; --snow:#F6F9FB;
+  --s1:#C9946A; --s2:#9C7A5C; --s3:#D8B98A; --s4:#7F6551;
+  --display:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;
+  --body:'Atkinson Hyperlegible','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1820; --surface:#14262F; --surface-2:#1A303B; --ink:#E6F0F4; --muted:#9DB3BD; --line:#2B4552;
+    --primary:#5CC1DE; --on-primary:#06222B; --primary-soft:#173845;
+    --good:#5BD18B; --good-soft:#12362A; --bad:#FF8A7E; --bad-soft:#3C1D1B; --warn:#F2C25B; --warn-soft:#3A2E10;
+    --sky:#10303E; --sea:#1F6C8A; --lith:#7A6A55; --lith2:#675844; --asth:#C8631F; --asth-deep:#A4430F;
+    --ocean-old:#8FB8CC; --ocean-young:#5C93AC; --cont:#B28F6D; --volc:#8A6B57; --magma:#FF6A52; --snow:#E8F1F5;
+    --s1:#B27E55; --s2:#8A6A4E; --s3:#C4A474; --s4:#6E5644;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1820; --surface:#14262F; --surface-2:#1A303B; --ink:#E6F0F4; --muted:#9DB3BD; --line:#2B4552;
+  --primary:#5CC1DE; --on-primary:#06222B; --primary-soft:#173845;
+  --good:#5BD18B; --good-soft:#12362A; --bad:#FF8A7E; --bad-soft:#3C1D1B; --warn:#F2C25B; --warn-soft:#3A2E10;
+  --sky:#10303E; --sea:#1F6C8A; --lith:#7A6A55; --lith2:#675844; --asth:#C8631F; --asth-deep:#A4430F;
+  --ocean-old:#8FB8CC; --ocean-young:#5C93AC; --cont:#B28F6D; --volc:#8A6B57; --magma:#FF6A52; --snow:#E8F1F5;
+  --s1:#B27E55; --s2:#8A6A4E; --s3:#C4A474; --s4:#6E5644;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.col{max-width:720px;margin:0 auto}
+.col.wide{max-width:1040px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:1.5rem;font-weight:800}
+h3{font-size:1.1rem;font-weight:800}
+p{margin:0}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+
+/* header */
+.hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{font:800 1.3rem var(--display);letter-spacing:-.01em}
+.who{font-size:.9rem;color:var(--muted)}
+.pts{display:flex;gap:12px;align-items:baseline;font-weight:700;font-variant-numeric:tabular-nums}
+.savebadge{font-weight:400;font-size:.85rem;color:var(--muted)}
+.segs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;list-style:none;padding:0;margin:0 0 18px}
+.seg{border-top:5px solid var(--line);padding-top:5px;font-size:.78rem;line-height:1.2;color:var(--muted)}
+.seg.done{border-color:var(--good);color:var(--ink)}
+.seg.cur{border-color:var(--primary);color:var(--ink);font-weight:700}
+
+/* cards + buttons */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 22px;border-radius:10px;border:2px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn:hover{filter:brightness(1.06)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.link{background:none;border:0;padding:4px 0;color:var(--primary);text-decoration:underline;cursor:pointer;font-size:.9rem}
+
+/* intro */
+.hero{display:grid;gap:18px}
+.hero h1{font-size:clamp(2.4rem,9vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+.hero .lede{font-size:1.15rem;color:var(--muted);max-width:34ch}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.field .lab{font-weight:700}
+.field input[type=text]{font:inherit;min-height:48px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;justify-content:center;min-width:48px;min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--surface);font-weight:700;cursor:pointer}
+.chip input:checked+span{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.chip input:focus-visible+span{outline:3px solid var(--primary);outline-offset:2px}
+.err{color:var(--bad);font-weight:700;min-height:1.4em}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:.95rem}
+
+/* scene */
+.scene svg{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line)}
+.sky{fill:var(--sky)} .water{fill:var(--sea);opacity:.9}
+.lithA{stroke:var(--lith)} .lithB{fill:var(--lith2)}
+.crusto{stroke:var(--ocean-old)} .crusty{fill:var(--ocean-young)} .crustc{fill:var(--cont)}
+.volc{fill:var(--volc)} .lava{fill:var(--magma)}
+.magma{stroke:var(--magma);fill:none;stroke-linecap:round}
+.arrow{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.cap{font:700 15px var(--body);fill:var(--ink)}
+.lbl{font:700 17px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--sky);stroke-width:4px;stroke-linejoin:round}
+.lead{stroke:var(--ink);stroke-width:1.5;fill:none}
+.st0{fill:var(--s1);stroke:var(--s1);stroke-width:.6} .st1{fill:var(--s2);stroke:var(--s2);stroke-width:.6}
+.st2{fill:var(--s3);stroke:var(--s3);stroke-width:.6} .st3{fill:var(--s4);stroke:var(--s4);stroke-width:.6}
+.snow{fill:var(--snow)}
+.mk{fill:var(--primary);stroke:var(--surface);stroke-width:3}
+.mkt{fill:var(--on-primary);font:800 16px var(--display);text-anchor:middle}
+.mkg{opacity:.55} .mkg.on{opacity:1}
+.mkg.on .mk{stroke:var(--ink)}
+.caption{min-height:1.6em;color:var(--muted);margin-top:8px}
+
+/* questions */
+.q{display:flex;flex-direction:column;gap:14px}
+.qmeta{font-size:.9rem;color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.qtext{font-size:1.2rem;font-weight:700;line-height:1.35}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;min-height:52px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--surface);cursor:pointer}
+.opt:hover:not([disabled]){border-color:var(--primary)}
+.opt .ltr{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);font-weight:700;font-size:.9rem}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.opt.dim{opacity:.55}
+.opt[disabled]{cursor:default}
+.fb{border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.fb.ok{background:var(--good-soft);border:1px solid var(--good)}
+.fb.no{background:var(--warn-soft);border:1px solid var(--warn)}
+.fb strong{font-family:var(--display);font-size:1.1rem}
+
+/* lab */
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pick{display:flex;flex-direction:column;gap:8px;text-align:left;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);cursor:pointer}
+.pick:hover:not([disabled]){border-color:var(--primary)}
+.pick[disabled]{opacity:.65;cursor:default}
+.pick .t{font-weight:700;line-height:1.25}
+.pick .s{font-size:.85rem;color:var(--muted)}
+.pick .scene svg{border-radius:8px}
+@media (max-width:560px){.picks{grid-template-columns:1fr}.pick{flex-direction:row;align-items:center}.pick .scene{width:42%;flex:none}}
+
+/* match */
+.place{font:800 clamp(1.8rem,7vw,2.6rem) var(--display);text-align:center;padding:26px 10px;background:var(--surface-2);border-radius:12px;border:1px solid var(--line)}
+.buckets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bucket{min-height:84px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700;line-height:1.25}
+.bucket small{display:block;font-weight:400;color:var(--muted);margin-top:4px}
+.bucket:hover:not([disabled]){border-color:var(--primary)}
+.bucket.no{border-color:var(--bad);background:var(--bad-soft)}
+.bucket.ok{border-color:var(--good);background:var(--good-soft)}
+.bucket[disabled]{cursor:default}
+@media (max-width:560px){.buckets{grid-template-columns:1fr}}
+
+/* end */
+.stars{font:800 2.4rem var(--display);letter-spacing:.1em;color:var(--primary)}
+.cbar{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 11rem;gap:6px 14px;align-items:center}
+.cbar .track{height:14px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}
+.cbar .fill{height:100%;background:var(--primary)}
+.cbar .fill.reteach{background:var(--bad)} .cbar .fill.review{background:var(--warn)} .cbar .fill.solid{background:var(--good)}
+.cbar .v{font-variant-numeric:tabular-nums;font-size:.92rem;white-space:nowrap}
+@media (max-width:560px){.cbar{grid-template-columns:1fr auto}.cbar .track{grid-column:1/-1;order:3}}
+.code{width:100%;min-height:90px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
+.note{padding:12px 14px;border-radius:10px;background:var(--primary-soft);border:1px solid var(--line)}
+.warnbox{padding:12px 14px;border-radius:10px;background:var(--warn-soft);border:1px solid var(--warn)}
+
+/* teacher */
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.f{min-height:40px;min-width:40px;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700}
+.f.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.sum div{padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.sum b{display:block;font:800 1.7rem var(--display);font-variant-numeric:tabular-nums}
+.sum span{font-size:.88rem;color:var(--muted)}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.78rem;font-weight:700;border:1px solid currentColor}
+.tag.reteach{color:var(--bad)} .tag.review{color:var(--warn)} .tag.solid{color:var(--good)} .tag.na{color:var(--muted)}
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:.95rem}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface-2)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.miss{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-bottom:1px solid var(--line)}
+.miss:last-child{border-bottom:0}
+.sec{display:flex;flex-direction:column;gap:12px}
+.foot{margin-top:28px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* simulator */
+.sim{display:flex;flex-direction:column;gap:8px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.span2{grid-column:1/-1}
+@media (max-width:560px){.ctl{grid-template-columns:1fr}}
+.tog{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.tog .lab{font-weight:700}
+.tog small{color:var(--muted);line-height:1.3}
+.segbtn{display:flex;gap:6px}
+.seg2{flex:1;min-height:44px;padding:4px 8px;border-radius:10px;border:2px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700}
+.seg2.on{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.runrow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.runrow input[type=range]{flex:1;min-width:140px;accent-color:var(--primary);height:32px}
+.tl{font-variant-numeric:tabular-nums;font-size:.9rem;min-width:8.5em}
+.goal{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--line)}
+.goal b{font-family:var(--display);font-size:1.15rem}
+.result{padding:10px 12px;border-radius:10px;border:1px dashed var(--line);min-height:2.8em}
+.plateinfo{margin:0;padding-left:1.2em;color:var(--muted)}
+.scene.tapzone svg{cursor:crosshair}
+.hit{fill:var(--magma);fill-opacity:.22;stroke:var(--magma);stroke-width:4;stroke-dasharray:8 5}
+.dot{fill:var(--bad);stroke:var(--surface);stroke-width:3}
+details.alt summary{cursor:pointer;color:var(--primary);font-size:.92rem}
+details.alt .chips{margin-top:10px}
+</style>
+<div id="app" class="col"></div>
+<script>
+(function(){
+'use strict';
+
+/* ---------- content ---------- */
+var BLOCKS=[1,2,3,4,5,6,8];
+var CONCEPTS={
+  DENS:{name:'Subduction and density'},
+  CO:{name:'Continental–oceanic boundaries'},
+  OO:{name:'Oceanic–oceanic boundaries'},
+  CC:{name:'Continental–continental boundaries'},
+  EX:{name:'Real-world examples'},
+  DIA:{name:'Reading a cross-section'}
+};
+var TY={O:'oceanic',C:'continental'};
+var RES={CO:'a trench and volcanic mountains on a continent',OO:'a trench and a volcanic island arc',CC:'fold mountains with no trench'};
+var WHY={
+  CO:'The oceanic plate is denser than the continental plate, so it sinks (subducts). It bends into a trench, and melting above it feeds volcanoes on the continent.',
+  OO:'Both plates are oceanic, but the older one has cooled for longer and is denser, so it sinks. A trench forms and the melting rock builds a curved chain of volcanic islands.',
+  CC:'Continental crust is too light to sink. With no subduction there is no trench and no volcanoes, so the crust crumples upward into fold mountains.'
+};
+/* outcome of a collision: L and R are the plate types, old is the older oceanic plate when both are oceanic */
+function outcome(c){
+  if(c.L==='C'&&c.R==='C') return {k:'CC',sink:null};
+  if(c.L==='O'&&c.R==='C') return {k:'CO',sink:'L'};
+  if(c.L==='C'&&c.R==='O') return {k:'CO',sink:'R'};
+  return {k:'OO',sink:c.old==='R'?'R':'L'};
+}
+var BUILD1=[
+  {id:'bl1',k:'CO',head:'Mission 1',goal:'Build a deep ocean trench with a volcanic mountain range on a continent.',hint:'You need one plate that can sink and one that stays on top. Which crust is denser?',q:'Build mission: trench and volcanic mountains on a continent'},
+  {id:'bl2',k:'OO',head:'Mission 2',goal:'Build a deep ocean trench with a curved chain of volcanic islands (an island arc).',hint:'There is no continent here. Try two oceanic plates, then decide which one is older and denser.',q:'Build mission: trench and volcanic island arc'},
+  {id:'bl3',k:'CC',head:'Mission 3',goal:'Build tall fold mountains with no trench and no volcanoes.',hint:'If nothing can sink, the crust has to crumple upward. Which crust is too light to sink?',q:'Build mission: fold mountains with no trench'}
+];
+var BUILD5=[
+  {id:'re1',k:'CO',c:'EX',head:'The Andes',goal:'The Andes stretch about 7000 km along the west coast of South America. They are lined with active volcanoes and sit beside the deep Peru–Chile Trench.',fact:'The oceanic Nazca plate sinks beneath South America.',hint:'Volcanoes on a continent, beside a deep trench. What is sinking, and what is it sinking under?',q:'Recreate the Andes'},
+  {id:'re2',k:'OO',c:'EX',head:'The Mariana Trench',goal:'The Mariana Trench in the Pacific Ocean is the deepest place on Earth, about 10.9 km down. A curved chain of volcanic islands runs beside it.',fact:'One oceanic plate sinks beneath another here.',hint:'It is in the middle of an ocean, so no continent is involved. Which plate is older?',q:'Recreate the Mariana Trench'},
+  {id:'re3',k:'CC',c:'EX',head:'The Himalayas',goal:'The Himalayas hold the tallest mountains on Earth and are still rising by a few millimetres every year. There is no trench and there are no volcanoes.',fact:'India is still pushing into Asia.',hint:'No trench means nothing is sinking. Which crust cannot sink?',q:'Recreate the Himalayas'},
+  {id:'re4',k:'OO',c:'EX',head:'Japan',goal:'Japan is a curved chain of volcanic islands with a deep ocean trench just offshore.',fact:'Oceanic plates sink beneath Japan and feed its volcanoes.',hint:'A curved chain of volcanic islands is an island arc. What kind of plates make one?',q:'Recreate Japan'}
+];
+var PRED=[
+  {id:'pr1',cfg:{L:'C',R:'O',old:'L'},q:'Predict the sinking plate: continental (left) meets oceanic (right)'},
+  {id:'pr2',cfg:{L:'O',R:'O',old:'R'},q:'Predict the sinking plate: two oceanic plates, right one older'},
+  {id:'pr3',cfg:{L:'C',R:'C',old:'L'},q:'Predict the sinking plate: two continental plates'},
+  {id:'pr4',cfg:{L:'O',R:'O',old:'L'},q:'Predict the sinking plate: two oceanic plates, left one older'}
+];
+var MYST=[
+  {id:'my1',cfg:{L:'O',R:'O',old:'R'},q:'Mystery boundary: two oceanic plates (island arc)'},
+  {id:'my2',cfg:{L:'C',R:'C',old:'L'},q:'Mystery boundary: two continental plates (fold mountains)'},
+  {id:'my3',cfg:{L:'C',R:'O',old:'L'},q:'Mystery boundary: oceanic plate sinking under a continent'}
+];
+var FIND=['trench','volc','ccrust','slab','asth'];
+var STAGES=[
+  {id:'build',name:'Build it',blurb:'Pick two plates, press Run and watch what they build. Complete three missions. You can experiment as much as you like before you submit.',run:function(){return buildStage(BUILD1,'Build it');}},
+  {id:'pred',name:'Predict the sink',blurb:'Four collisions. Predict which plate sinks, then watch the simulation to see if you were right.',run:function(){return predictStage();}},
+  {id:'myst',name:'Mystery boundary',blurb:'Watch each collision and work out what kinds of plates are meeting. There are no labels this time.',run:function(){return mysteryStage();}},
+  {id:'find',name:'Find the feature',blurb:'Tap the part of the cross-section that matches each name.',run:function(){return findStage();}},
+  {id:'real',name:'Recreate the world',blurb:'Use the simulator to rebuild four real places from their clues.',run:function(){return buildStage(BUILD5,'Recreate the world');}}
+];
+var META={};
+BUILD1.concat(BUILD5).forEach(function(m){META[m.id]={c:m.c||m.k,q:m.q};});
+PRED.forEach(function(p){META[p.id]={c:'DENS',q:p.q};});
+MYST.forEach(function(m){META[m.id]={c:outcome(m.cfg).k,q:m.q};});
+var FINDNAME={trench:'deep ocean trench',volc:'volcanic mountain range',ccrust:'continental crust',slab:'sinking (subducting) plate',asth:'asthenosphere'};
+FIND.forEach(function(k,i){META['fd'+(i+1)]={c:'DIA',q:'Find the '+FINDNAME[k]};});
+var REDUCE=false;try{REDUCE=window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){}
+
+/* ---------- helpers ---------- */
+function $(s,r){return (r||document).querySelector(s);}
+function h(tag,attrs){
+  var el=document.createElement(tag);
+  if(attrs){Object.keys(attrs).forEach(function(k){
+    var v=attrs[k]; if(v==null||v===false) return;
+    if(k==='class') el.className=v;
+    else if(k==='text') el.textContent=v;
+    else if(k==='html') el.innerHTML=v;
+    else if(k.slice(0,2)==='on') el.addEventListener(k.slice(2),v);
+    else el.setAttribute(k,v===true?'':v);
+  });}
+  for(var i=2;i<arguments.length;i++){add(el,arguments[i]);}
+  return el;
+}
+function add(el,kid){
+  if(kid==null||kid===false) return;
+  if(Array.isArray(kid)){kid.forEach(function(k){add(el,k);});return;}
+  el.append(kid.nodeType?kid:document.createTextNode(String(kid)));
+}
+function clamp(x){return Math.max(0,Math.min(1,x));}
+function smooth(t){return t*t*(3-2*t);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function uid(){var s='';var c='abcdefghijklmnopqrstuvwxyz0123456789';for(var i=0;i<14;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+function norm(s){return String(s).toLowerCase().replace(/\s+/g,' ').trim();}
+function pct(a,b){return b?Math.round(100*a/b):0;}
+function status(p){return p>=80?'solid':p>=60?'review':'reteach';}
+var STATUS_TXT={solid:'Solid',review:'Review',reteach:'Reteach',na:'No data'};
+var STUDENT_TXT={solid:'Strong',review:'Getting there',reteach:'Practise this'};
+
+/* ---------- connections ---------- */
+var DB=null,USER=null,DL=null;
+var dbReady=(async function(){
+  var c=window.claude; if(!c||!c.use) return;
+  var get=async function(n){
+    try{return await Promise.race([c.use(n),new Promise(function(r){setTimeout(function(){r(null);},12000);})]);}
+    catch(e){return null;}
+  };
+  var r=await Promise.all([get('db'),get('user'),get('downloads')]);
+  DB=r[0];USER=r[1];DL=r[2];
+})();
+
+/* ---------- scene art ---------- */
+var gidN=0;
+function arrowPts(x,y,dir){
+  var p=[[0,-5],[26,-5],[26,-12],[42,0],[26,12],[26,5],[0,5]];
+  return p.map(function(q){return (x+dir*q[0])+','+(y+q[1]);}).join(' ');
+}
+function scene(kind,t,o){
+  o=o||{};
+  var gid='ag'+(++gidN);
+  var defs='<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--asth)"/><stop offset="1" style="stop-color:var(--asth-deep)"/></linearGradient></defs>';
+  var body=kind==='CC'?sceneCC(t,o,gid):sceneSub(kind,t,o,gid);
+  return '<svg viewBox="0 0 640 330" role="img" aria-label="'+esc(o.alt||'Cross-section of two tectonic plates')+'">'+defs+'<rect class="sky" width="640" height="330"/>'+body+'</svg>';
+}
+function sceneSub(kind,t,o,gid){
+  var W=640,H=330,SEA=96,fl=!!o.flip,tx='';
+  var T=function(x,y,cls,str,anc){
+    if(!str) return;
+    if(fl){x=W-x;anc=anc==='end'?'start':anc==='middle'?'middle':'end';}
+    tx+='<text class="'+cls+'" x="'+x+'" y="'+y+'"'+(anc&&anc!=='start'?' text-anchor="'+anc+'"':'')+'>'+esc(str)+'</text>';
+  };
+  var ang=34*Math.PI/180,tn=Math.tan(ang),cs=Math.cos(ang),sn=Math.sin(ang);
+  var hx=190,yc=141,th=40,ex=hx+60,lb=200;
+  var L=30+250*t,p2x=hx+L*cs,p2y=yc+L*sn;
+  var ytop=function(x){return yc+(x-hx)*tn-(th/2)/cs;};
+  var eyy=ytop(ex),xb=hx+(lb-yc+(th/2)/cs)/tn;
+  var co=kind==='CO',topY=co?78:121,tcr=co?46:14;
+  var s='<rect x="0" y="121" width="'+W+'" height="'+(H-121)+'" fill="url(#'+gid+')"/>';
+  var wp=co?[0,SEA,ex,SEA,ex,eyy,hx,121,0,121]:[0,SEA,W,SEA,W,121,ex,121,ex,eyy,hx,121,0,121];
+  var pts=[];for(var i=0;i<wp.length;i+=2)pts.push(wp[i]+','+(+wp[i+1]).toFixed(1));
+  s+='<polygon class="water" points="'+pts.join(' ')+'"/>';
+  s+='<polygon class="'+(co?'crustc':'crusty')+'" points="'+ex+','+topY+' '+W+','+topY+' '+W+','+(topY+tcr)+' '+ex+','+(topY+tcr)+'"/>';
+  s+='<polygon class="lithB" points="'+ex+','+(topY+tcr)+' '+W+','+(topY+tcr)+' '+W+','+lb+' '+xb.toFixed(1)+','+lb+' '+ex+','+eyy.toFixed(1)+'"/>';
+  s+='<polyline class="lithA" fill="none" stroke-width="'+th+'" stroke-linejoin="round" points="-10,'+yc+' '+hx+','+yc+' '+p2x.toFixed(1)+','+p2y.toFixed(1)+'"/>';
+  var so=14.5,u=so*(cs-1)/sn;
+  s+='<polyline class="crusto" fill="none" stroke-width="11" stroke-linejoin="round" points="-10,'+(yc-so)+' '+(hx+so*sn+u*cs).toFixed(1)+','+(yc-so)+' '+(p2x+so*sn).toFixed(1)+','+(p2y-so*cs).toFixed(1)+'"/>';
+  var vx=hx+140,mg=clamp((t-0.5)/0.2),g=clamp((t-0.62)/0.3);
+  if(mg>0){
+    var d='M '+(vx-28)+' '+ytop(vx-28).toFixed(1)+' C '+(vx-28)+' 170 '+vx+' 140 '+vx+' '+(topY+6);
+    s+='<path class="magma" d="'+d+'" stroke-width="9" opacity="'+(0.3*mg).toFixed(2)+'"/>';
+    s+='<path class="magma" d="'+d+'" stroke-width="4" stroke-dasharray="2 9" stroke-dashoffset="'+(-t*260).toFixed(0)+'" opacity="'+mg.toFixed(2)+'"/>';
+  }
+  var peaks=co?[[-64,20,46],[-30,30,52],[0,40,60],[34,28,52],[68,18,44]]:[[-48,34,44],[-8,48,54],[34,30,44]];
+  var maxH=0;
+  peaks.forEach(function(p){
+    maxH=Math.max(maxH,p[1]);
+    if(g<=0) return;
+    var cx=vx+p[0],w=p[2],hh=p[1]*g;
+    s+='<polygon class="volc" points="'+(cx-w/2)+','+topY+' '+cx+','+(topY-hh).toFixed(1)+' '+(cx+w/2)+','+topY+'"/>';
+    if(g>0.85) s+='<circle class="lava" cx="'+cx+'" cy="'+(topY-hh+2).toFixed(1)+'" r="3.5"/>';
+  });
+  s+='<polygon class="arrow" points="'+arrowPts(34,108,1)+'"/>';
+  s+='<polygon class="arrow" points="'+arrowPts(606,co?101:108,-1)+'"/>';
+  if(!o.hideCaps){
+    T(14,158,'cap',o.sl||(co?'Oceanic plate':'Older oceanic plate'),'start');
+    T(626,184,'cap',o.ol||(co?'Continental plate':'Younger oceanic plate'),'end');
+  }
+  if(o.layers) T(626,318,'cap','Asthenosphere','end');
+  if(o.labels){
+    s+='<line class="lead" x1="90" y1="66" x2="'+(ex-10)+'" y2="'+(eyy-10).toFixed(1)+'"/>';
+    T(14,58,'lbl','Deep ocean trench','start');
+    T(vx,topY-maxH-12,'lbl',co?'Volcanic mountain range':'Volcanic island arc','middle');
+  }
+  return (fl?'<g transform="translate('+W+' 0) scale(-1 1)">'+s+'</g>':s)+tx;
+}
+function sceneCC(t,o,gid){
+  var W=640,H=330,mid=320,e=smooth(t);
+  var Ht=78*e,sg=100;
+  var hump=function(x){return Ht*Math.exp(-Math.pow((x-mid)/sg,2));};
+  var amp=8*smooth(clamp((t-0.15)/0.7));
+  var B=[104,117,130,143,156],F=[1,0.75,0.5,0.25,-0.5];
+  var wig=function(k,x){return amp*Math.sin((x-mid)/17+k*0.3)*Math.exp(-Math.pow((x-mid)/150,2));};
+  var f=function(k,x){return B[k]-hump(x)*F[k]+wig(k,x)*(k===4?0.4:1);};
+  var xs=[];for(var x=0;x<=W;x+=8)xs.push(x);
+  var poly=function(top,bot){
+    return xs.map(function(x){return x+','+top(x).toFixed(1);}).join(' ')+' '+xs.slice().reverse().map(function(x){return x+','+bot(x).toFixed(1);}).join(' ');
+  };
+  var s='<rect x="0" y="150" width="'+W+'" height="'+(H-150)+'" fill="url(#'+gid+')"/>';
+  s+='<polygon class="lithB" points="'+poly(function(x){return f(4,x);},function(x){return 215+0.35*hump(x);})+'"/>';
+  for(var k=0;k<4;k++){
+    (function(k){s+='<polygon class="st'+k+'" points="'+poly(function(x){return f(k,x);},function(x){return f(k+1,x);})+'"/>';})(k);
+  }
+  var runs=[],cur=[];
+  xs.forEach(function(x){var y=f(0,x);if(y<70)cur.push([x,y]);else if(cur.length){runs.push(cur);cur=[];}});
+  if(cur.length)runs.push(cur);
+  runs.forEach(function(r){
+    if(r.length<2)return;
+    s+='<polygon class="snow" points="'+r.map(function(p){return p[0]+','+p[1].toFixed(1);}).join(' ')+' '+r.slice().reverse().map(function(p){return p[0]+','+Math.min(p[1]+16,74).toFixed(1);}).join(' ')+'"/>';
+  });
+  s+='<polygon class="arrow" points="'+arrowPts(34,176,1)+'"/>';
+  s+='<polygon class="arrow" points="'+arrowPts(606,176,-1)+'"/>';
+  if(!o.hideCaps){
+    s+='<text class="cap" x="14" y="206">Continental plate</text>';
+    s+='<text class="cap" x="626" y="206" text-anchor="end">Continental plate</text>';
+  }
+  if(o.layers) s+='<text class="cap" x="626" y="318" text-anchor="end">Asthenosphere</text>';
+  if(o.labels){
+    s+='<text class="lbl" x="'+(mid+80)+'" y="50">Fold mountains</text>';
+    s+='<text class="lbl" x="'+mid+'" y="300" text-anchor="middle">No subduction, no deep trench</text>';
+  }
+  return s;
+}
+var CAPTIONS={
+  CO:['The plates push together.','The denser oceanic plate bends down and sinks.','Rock above the sinking plate melts. Magma rises.','Volcanoes build a mountain range on the continent.'],
+  OO:['The plates push together.','The older, colder plate bends down and sinks.','Rock above the sinking plate melts. Magma rises.','Volcanoes break the surface as an island arc.'],
+  CC:['The plates push together head-on.','Neither plate can sink, so the crust is squeezed.','The crust buckles and folds upward.','Mountains keep growing for millions of years.']
+};
+
+/* ---------- state ---------- */
+var app=$('#app');
+var S={view:'intro',name:'',block:'',si:0,step:'intro',qi:0,ans:{},points:0,started:0,finished:0,attemptId:'',saveState:'idle',done:false,stagesDone:0,labDone:{},labPhase:'pick',labKind:null,order:{},matchOrder:[],mt:null,animTok:0};
+try{S.name=localStorage.getItem('pq-name')||'';S.block=localStorage.getItem('pq-block')||'';}catch(e){}
+
+function resetGame(){
+  S.si=0;S.step='intro';S.qi=0;S.ans={};S.points=0;S.started=0;S.finished=0;S.attemptId='';S.saveState='idle';
+  S.done=false;S.stagesDone=0;S.labDone={};S.labPhase='pick';S.labKind=null;S.order={};S.matchOrder=[];S.mt=null;S.sx=null;S.animTok++;
+}
+function record(id,ok,choice,tries){
+  if(S.ans[id]) return;
+  S.ans[id]={ok:ok?1:0,ch:String(choice).slice(0,80),tr:tries||1};
+  S.points+=ok?10:(tries>1?5:0);
+  flush();
+}
+function buildDoc(){
+  var items=Object.keys(S.ans).map(function(id){return {id:id,c:META[id].c,ok:S.ans[id].ok,ch:S.ans[id].ch,tr:S.ans[id].tr};});
+  var right=items.reduce(function(a,i){return a+i.ok;},0);
+  return {v:1,name:S.name,nk:S.attemptId,block:Number(S.block),t0:new Date(S.started).toISOString(),
+    t1:S.finished?new Date(S.finished).toISOString():null,upd:new Date().toISOString(),stages:S.stagesDone,done:S.done,pts:S.points,right:right,n:items.length,items:items};
+}
+var saving=false,dirty=false;
+async function flush(){
+  if(!S.attemptId) return;
+  if(saving){dirty=true;return;}
+  saving=true;
+  try{do{dirty=false;await writeDoc(buildDoc());}while(dirty);}finally{saving=false;}
+}
+async function writeDoc(doc){
+  await dbReady;
+  var uid=null;
+  if(DB&&USER){try{uid=await USER.id();}catch(e){uid=null;}}
+  if(!DB||!uid){S.saveState='local';paintSave();return;}
+  S.saveState='saving';paintSave();
+  try{await DB.collection('attempts').doc(String(uid)).set(doc);S.saveState='saved';}
+  catch(e){S.saveState='failed';}
+  paintSave();
+}
+var SAVE_TXT={idle:'',saving:'Saving…',saved:'Progress saved',local:'Not connected to your teacher',failed:'Could not save'};
+function paintSave(){
+  document.querySelectorAll('.savebadge').forEach(function(el){el.textContent=SAVE_TXT[S.saveState]||'';});
+  var cp=$('#codepanel');
+  if(cp) cp.hidden=!(S.done&&(S.saveState==='local'||S.saveState==='failed'));
+}
+function makeCode(){return btoa(unescape(encodeURIComponent(JSON.stringify(buildDoc()))));}
+
+/* ---------- render ---------- */
+function render(){
+  S.animTok++;
+  app.replaceChildren();
+  app.className='col'+(S.view==='teacher'?' wide':'');
+  if(S.view==='intro') app.append(introView());
+  else if(S.view==='play') app.append(playView());
+  else if(S.view==='end') app.append(endView());
+  else app.append(teacherView());
+  window.scrollTo(0,0);
+  paintSave();
+}
+
+function introView(){
+  var art=h('div',{class:'scene',html:scene('CO',1,{alt:'A dense oceanic plate sinking beneath a continent, with volcanoes above it'})});
+  return h('div',{class:'hero'},
+    h('div',{class:'brand',text:'Grade 7 Science'}),
+    h('h1',{text:'Plate Quest'}),
+    h('p',{class:'lede',text:'Crash plates together and see what they build.'}),
+    art,
+    h('div',null,h('button',{class:'btn primary',type:'button',text:'Start the quest',onclick:function(){
+      resetGame();S.name='Student';S.block='0';S.attemptId=uid();S.started=Date.now();S.view='play';flush();render();
+    }})),
+    h('div',{class:'facts'},h('span',{text:'5 stages'}),h('span',{text:'About 12 minutes'}),h('span',{text:'Your answers are saved for your teacher'})),
+    h('div',{class:'foot'},h('button',{class:'link',type:'button',text:'Teacher results',onclick:function(){S.view='teacher';render();}}))
+  );
+}
+
+function header(){
+  var segs=h('ol',{class:'segs'});
+  STAGES.forEach(function(st,i){
+    segs.append(h('li',{class:'seg'+(i<S.stagesDone?' done':'')+(i===S.si?' cur':''),'aria-current':i===S.si?'step':null,text:st.name}));
+  });
+  return h('div',null,
+    h('div',{class:'hd'},
+      h('div',null,h('div',{class:'brand',text:'Plate Quest'}),null),
+      h('div',{class:'pts'},h('span',{text:S.points+' pts'}),h('span',{class:'savebadge'}))
+    ),segs);
+}
+
+function playView(){
+  var st=STAGES[S.si];
+  var root=h('div',{class:'stack'});
+  root.append(header());
+  root.append(S.step==='intro'?stageIntro(st):st.run());
+  return root;
+}
+function stageIntro(st){
+  return h('div',{class:'card stack'},
+    h('div',{class:'qmeta',text:'Stage '+(S.si+1)+' of '+STAGES.length}),
+    h('h2',{text:st.name}),
+    h('p',{text:st.blurb}),
+    h('div',null,h('button',{class:'btn primary',type:'button',text:'Start stage',onclick:function(){S.step='go';S.qi=0;S.sx=null;render();}}))
+  );
+}
+function nextStage(){
+  S.stagesDone=S.si+1;S.sx=null;
+  if(S.si>=STAGES.length-1){
+    S.done=true;S.finished=Date.now();S.view='end';flush();render();return;
+  }
+  S.si++;S.step='intro';S.qi=0;
+  flush();render();
+}
+
+/* plate controls: choose each plate's type and, for two oceanic plates, which is older */
+function controls(cfg,onChange,o){
+  o=o||{};
+  var box=h('div',{class:'ctl'});
+  function paint(fk){
+    box.replaceChildren();
+    [['L','Left plate'],['R','Right plate']].forEach(function(p){
+      var key=p[0];
+      var seg=h('div',{class:'segbtn',role:'group','aria-label':p[1]});
+      [['O','Oceanic'],['C','Continental']].forEach(function(ty){
+        var on=cfg[key]===ty[0];
+        seg.append(h('button',{type:'button',class:'seg2'+(on?' on':''),'data-k':key+ty[0],'aria-pressed':on?'true':'false',text:ty[1],onclick:function(){
+          if(cfg[key]===ty[0]) return;
+          cfg[key]=ty[0];paint(key+ty[0]);onChange();
+        }}));
+      });
+      box.append(h('div',{class:'tog'},h('span',{class:'lab',text:p[1]}),seg,
+        h('small',{text:cfg[key]==='O'?'Oceanic crust: thin and dense.':'Continental crust: thick and light.'})));
+    });
+    if(cfg.L==='O'&&cfg.R==='O'){
+      var seg2=h('div',{class:'segbtn',role:'group','aria-label':'Which plate is older'});
+      [['L','Left is older'],['R','Right is older']].forEach(function(a){
+        var on=cfg.old===a[0];
+        seg2.append(h('button',{type:'button',class:'seg2'+(on?' on':''),'data-k':'A'+a[0],'aria-pressed':on?'true':'false',text:a[1],onclick:function(){
+          if(cfg.old===a[0]) return;
+          cfg.old=a[0];paint('A'+a[0]);onChange();
+        }}));
+      });
+      box.append(h('div',{class:'tog span2'},h('span',{class:'lab',text:'Which plate is older?'}),seg2,
+        h('small',{text:'Oceanic plates cool and get denser as they age.'})));
+    }
+    if(fk){var f=box.querySelector('[data-k="'+fk+'"]');if(f)f.focus();}
+  }
+  paint();
+  return box;
+}
+
+/* animated cross-section with a time slider and a Run button */
+function simScene(cfg,o){
+  o=o||{};
+  var st={t:0,tok:0};
+  var box=h('div',{class:'scene'});
+  var cap=h('p',{class:'caption','aria-live':'polite'});
+  var rng=h('input',{type:'range',min:'0',max:'100',step:'1',value:'0','aria-label':'Time slider, 0 to 20 million years'});
+  var tl=h('span',{class:'muted tl'});
+  var runBtn=h('button',{class:'btn primary',type:'button',text:'Run'});
+  var api={onEnd:null,ran:false};
+  var NM={CO:['Oceanic plate','Continental plate'],OO:['Older oceanic plate','Younger oceanic plate'],CC:['','']};
+  function draw(t){
+    st.t=t;
+    var out=outcome(cfg),nm=NM[out.k],fin=t>=0.995;
+    box.innerHTML=scene(out.k,t,{flip:out.sink==='R',labels:fin&&!o.noLabels,layers:fin&&!o.noLabels,hideCaps:o.hideCaps,sl:nm[0],ol:nm[1],alt:'Animated cross-section of two plates colliding'});
+    rng.value=String(Math.round(t*100));
+    tl.textContent=Math.round(t*20)+' million years';
+    var cs=CAPTIONS[out.k];
+    cap.textContent=o.hideCaption?'':(fin?cs[3]:cs[Math.min(2,Math.floor(t*3))]);
+  }
+  function stop(){st.tok++;}
+  function play(){
+    var tok=++st.tok,from=st.t>=0.995?0:st.t;
+    var dur=(REDUCE?500:7000)*(1-from),t0=null;
+    runBtn.textContent='Running…';
+    var frame=function(now){
+      if(tok!==st.tok||!box.isConnected) return;
+      if(t0==null) t0=now;
+      var p=from+(1-from)*clamp((now-t0)/dur);
+      draw(p);
+      if(p<1){requestAnimationFrame(frame);return;}
+      draw(1);api.ran=true;runBtn.textContent='Run again';
+      if(api.onEnd) api.onEnd();
+      if(o.loop) setTimeout(function(){if(tok===st.tok&&box.isConnected) play();},1800);
+    };
+    requestAnimationFrame(frame);
+  }
+  rng.addEventListener('input',function(){
+    stop();draw(clamp(Number(rng.value)/100));
+    runBtn.textContent=st.t>=0.995?'Run again':'Run';
+    if(st.t>=0.995){api.ran=true;if(api.onEnd)api.onEnd();}
+  });
+  runBtn.addEventListener('click',play);
+  api.reset=function(){stop();api.ran=false;draw(0);runBtn.textContent='Run';};
+  api.play=play;
+  draw(0);
+  api.el=h('div',{class:'sim'},box,cap,h('div',{class:'runrow'},runBtn,rng,tl));
+  return api;
+}
+
+/* build stage: used for the three missions and for recreating real places */
+function buildStage(list,label){
+  var m=list[S.qi];
+  if(!S.sx||S.sx.id!==m.id) S.sx={id:m.id,tries:0,first:null,cfg:{L:'O',R:'O',old:'L'},done:false};
+  var X=S.sx,cfg=X.cfg;
+  var sim=simScene(cfg,{});
+  var fb=h('div',{class:'fb',hidden:true,'aria-live':'polite'});
+  var res=h('p',{class:'result','aria-live':'polite',text:'Press Run to see what this build makes.'});
+  var sub=h('button',{class:'btn primary',type:'button',text:'Submit my build',disabled:true});
+  var ctl=controls(cfg,function(){sim.reset();fb.hidden=true;res.textContent='Press Run to see what this build makes.';sub.disabled=true;});
+  sim.onEnd=function(){res.textContent='You built: '+RES[outcome(cfg).k]+'.';sub.disabled=X.done;};
+  sub.addEventListener('click',function(){
+    var out=outcome(cfg);X.tries++;
+    if(X.first==null) X.first='Built: '+RES[out.k];
+    fb.replaceChildren();fb.hidden=false;
+    if(out.k===m.k){
+      X.done=true;sub.disabled=true;
+      record(m.id,X.tries===1,X.first,X.tries);
+      var last=S.qi===list.length-1;
+      var cont=h('button',{class:'btn primary',type:'button',text:last?'Finish stage':'Next',onclick:function(){S.qi++;S.sx=null;if(S.qi>=list.length)nextStage();else render();}});
+      fb.className='fb ok';
+      fb.append(h('strong',{text:X.tries===1?'Built it! +10':'Built it! +5'}),h('p',{text:(m.fact?m.fact+' ':'')+WHY[m.k]}),cont);
+      setTimeout(function(){cont.focus();},30);
+    }else{
+      sub.disabled=true;
+      fb.className='fb no';
+      fb.append(h('strong',{text:'Not quite.'}),
+        h('p',{text:'That build makes '+RES[out.k]+'. The goal needs '+RES[m.k]+'. Change a plate and run it again.'}),
+        X.tries>=2?h('p',{class:'muted',text:'Hint: '+m.hint}):null);
+    }
+  });
+  return h('div',{class:'card stack'},
+    h('div',{class:'qmeta',text:label+' · '+(S.qi+1)+' of '+list.length}),
+    h('div',{class:'goal'},h('b',{text:m.head}),h('span',{text:m.goal})),
+    sim.el,ctl,res,sub,fb);
+}
+
+/* predict stage: guess which plate sinks, then watch it happen */
+function predictStage(){
+  var p=PRED[S.qi];
+  if(!S.sx||S.sx.id!==p.id) S.sx={id:p.id,answered:false};
+  var X=S.sx,cfg=p.cfg,out=outcome(cfg),truth=out.sink||'N';
+  var sim=simScene(cfg,{});
+  var info=function(key,name){
+    var oc=cfg[key]==='O';
+    var s=name+': '+(oc?'oceanic crust, thin and dense':'continental crust, thick and light');
+    if(cfg.L==='O'&&cfg.R==='O') s+=', about '+(cfg.old===key?'180':'15')+' million years old';
+    return h('li',{text:s});
+  };
+  var fb=h('div',{class:'fb',hidden:true,'aria-live':'polite'});
+  var row=h('div',{class:'opts'});
+  var LAB={L:'The left plate sinks',R:'The right plate sinks',N:'Neither plate sinks'};
+  var btns=[];
+  ['L','R','N'].forEach(function(k){
+    var b=h('button',{class:'opt',type:'button'},h('span',{text:LAB[k]}));
+    b.addEventListener('click',function(){
+      if(X.answered) return;X.answered=true;
+      var ok=k===truth;
+      btns.forEach(function(x){x.b.disabled=true;if(x.k===truth)x.b.classList.add('ok');else if(x.b===b)x.b.classList.add('no');else x.b.classList.add('dim');});
+      record(p.id,ok,LAB[k],1);
+      var last=S.qi===PRED.length-1;
+      fb.className='fb '+(ok?'ok':'no');fb.hidden=false;
+      fb.replaceChildren(h('strong',{text:ok?'Good prediction! +10':'Not quite.'}),h('p',{text:WHY[out.k]}),h('p',{class:'muted',text:'Watch the simulation to see it happen.'}));
+      sim.onEnd=function(){
+        if(fb.querySelector('.btn')) return;
+        fb.append(h('button',{class:'btn primary',type:'button',text:last?'Finish stage':'Next collision',onclick:function(){S.qi++;S.sx=null;if(S.qi>=PRED.length)nextStage();else render();}}));
+        fb.querySelector('.btn').focus();
+      };
+      sim.play();
+    });
+    btns.push({b:b,k:k});row.append(b);
+  });
+  return h('div',{class:'card stack'},
+    h('div',{class:'qmeta',text:'Predict the sink · '+(S.qi+1)+' of '+PRED.length}),
+    h('p',{class:'qtext',text:'Two plates are about to collide. Which one will sink?'}),
+    sim.el,
+    h('ul',{class:'plateinfo'},info('L','Left plate'),info('R','Right plate')),
+    row,fb);
+}
+
+/* mystery stage: a looping unlabelled collision; the student works out which plates are involved */
+function mysteryStage(){
+  var m=MYST[S.qi];
+  if(!S.sx||S.sx.id!==m.id) S.sx={id:m.id,tries:0,first:null,guess:{L:'O',R:'O',old:'L'},done:false};
+  var X=S.sx,target=m.cfg,tout=outcome(target),g=X.guess;
+  var sim=simScene(target,{loop:true,hideCaps:true,hideCaption:true,noLabels:true});
+  sim.play();
+  var fb=h('div',{class:'fb',hidden:true,'aria-live':'polite'});
+  var sub=h('button',{class:'btn primary',type:'button',text:'Check my answer'});
+  var ctl=controls(g,function(){fb.hidden=true;});
+  var good=function(){return g.L===target.L&&g.R===target.R&&(tout.k!=='OO'||g.old===target.old);};
+  sub.addEventListener('click',function(){
+    if(X.done) return;
+    X.tries++;
+    var txt='Said: '+TY[g.L]+' on the left, '+TY[g.R]+' on the right'+(g.L==='O'&&g.R==='O'?', '+(g.old==='L'?'left':'right')+' one older':'');
+    if(X.first==null) X.first=txt;
+    fb.replaceChildren();fb.hidden=false;
+    if(good()){
+      X.done=true;sub.disabled=true;
+      record(m.id,X.tries===1,X.first,X.tries);
+      var last=S.qi===MYST.length-1;
+      var cont=h('button',{class:'btn primary',type:'button',text:last?'Finish stage':'Next mystery',onclick:function(){S.qi++;S.sx=null;if(S.qi>=MYST.length)nextStage();else render();}});
+      fb.className='fb ok';
+      fb.append(h('strong',{text:X.tries===1?'Solved! +10':'Solved! +5'}),h('p',{text:'This boundary made '+RES[tout.k]+'. '+WHY[tout.k]}),cont);
+      setTimeout(function(){cont.focus();},30);
+    }else{
+      fb.className='fb no';
+      fb.append(h('strong',{text:'Not yet.'}),
+        h('p',{text:'Watch the loop again. Which plate sinks, and what are the plates made of?'}),
+        X.tries>=2?h('p',{class:'muted',text:'Hint: the plate that sinks is the denser one. Thick brown crust is continental.'}):null);
+    }
+  });
+  return h('div',{class:'card stack'},
+    h('div',{class:'qmeta',text:'Mystery boundary · '+(S.qi+1)+' of '+MYST.length}),
+    h('p',{class:'qtext',text:'Watch the collision. What kinds of plates are meeting?'}),
+    sim.el,
+    h('p',{class:'note',text:'Reading the picture: thin blue-grey crust is oceanic. Thick brown crust is continental.'}),
+    ctl,sub,fb);
+}
+
+/* find stage: tap the right part of the cross-section */
+var TARGETS={
+  trench:{test:function(x,y){return Math.hypot(x-246,y-152)<=34;},hl:'<circle class="hit" cx="246" cy="152" r="34"/>',fact:'A trench forms where the sinking plate bends down into the mantle.'},
+  volc:{test:function(x,y){return x>=262&&x<=398&&y>=26&&y<=82;},hl:'<rect class="hit" x="262" y="26" width="136" height="56" rx="6"/>',fact:'Magma rises through the continent and builds these volcanoes.'},
+  ccrust:{test:function(x,y){return x>=262&&y>=84&&y<=124;},hl:'<rect class="hit" x="262" y="84" width="372" height="40" rx="6"/>',fact:'Continental crust is thick and light, so it stays on top.'},
+  slab:{test:function(x,y){
+      if(x<262) return false;
+      var ax=190,ay=141,bx=397.3,by=281,dx=bx-ax,dy=by-ay;
+      var u=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy));
+      return Math.hypot(x-(ax+u*dx),y-(ay+u*dy))<=24;},
+    hl:'<line class="hit" x1="190" y1="141" x2="397" y2="281" stroke-width="40" stroke-linecap="round" stroke-opacity=".6"/>',fact:'The dense oceanic plate dives into the mantle here.'},
+  asth:{test:function(x,y){return y>=214;},hl:'<rect class="hit" x="2" y="216" width="636" height="112" rx="6"/>',fact:'The asthenosphere is the soft, slowly flowing mantle beneath the plates.'}
+};
+function findStage(){
+  if(!S.sx||S.sx.kind!=='find'){
+    S.sx={kind:'find',order:shuffle(FIND.map(function(k,i){return i;})),wrong:0,first:null,done:false,id:null};
+  }
+  var X=S.sx;
+  var idx=X.order[S.qi],key=FIND[idx],fid='fd'+(idx+1);
+  if(X.id!==fid){X.id=fid;X.wrong=0;X.first=null;X.done=false;}
+  var box=h('div',{class:'scene tapzone'});
+  box.innerHTML=scene('CO',1,{sl:'Oceanic plate',ol:'Continental plate',alt:'Cross-section of an oceanic plate sinking under a continent. Tap a part to answer.'});
+  var svg=box.querySelector('svg');
+  var fb=h('div',{class:'fb',hidden:true,'aria-live':'polite'});
+  var nameOf=function(k){return k?FINDNAME[k]:null;};
+  var hitKey=function(x,y){
+    var order=['trench','volc','ccrust','slab','asth'];
+    for(var i=0;i<order.length;i++){if(TARGETS[order[i]].test(x,y)) return order[i];}
+    return null;
+  };
+  var next=function(){
+    var last=S.qi===FIND.length-1;
+    var b=h('button',{class:'btn primary',type:'button',text:last?'Finish stage':'Next',onclick:function(){S.qi++;if(S.qi>=FIND.length){S.sx=null;nextStage();}else render();}});
+    fb.append(b);setTimeout(function(){b.focus();},30);
+  };
+  var pick=function(k,pt){
+    if(X.done) return;
+    if(pt){
+      var old=svg.querySelector('.dot');if(old)old.remove();
+      var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('class','dot');c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);c.setAttribute('r','8');svg.append(c);
+    }
+    fb.replaceChildren();fb.hidden=false;
+    if(k===key){
+      X.done=true;
+      record(fid,X.wrong===0,X.first||('Found: '+FINDNAME[key]),X.wrong+1);
+      fb.className='fb ok';
+      fb.append(h('strong',{text:X.wrong===0?'Found it! +10':'Found it! +5'}),h('p',{text:TARGETS[key].fact}));
+      next();
+      return;
+    }
+    X.wrong++;
+    if(X.first==null) X.first='Tapped: '+(nameOf(k)||'empty space');
+    if(X.wrong>=2){
+      X.done=true;
+      record(fid,false,X.first,1);
+      svg.insertAdjacentHTML('beforeend',TARGETS[key].hl);
+      fb.className='fb no';
+      fb.append(h('strong',{text:'Here it is.'}),h('p',{text:'The '+FINDNAME[key]+' is outlined. '+TARGETS[key].fact}));
+      next();
+    }else{
+      fb.className='fb no';
+      fb.append(h('strong',{text:'Not there.'}),h('p',{text:k?'That is the '+nameOf(k)+'. Try again to find the '+FINDNAME[key]+'.':'Nothing important there. Look again for the '+FINDNAME[key]+'.'}));
+    }
+  };
+  box.addEventListener('click',function(ev){
+    var pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;
+    var p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    pick(hitKey(p.x,p.y),{x:p.x.toFixed(0),y:p.y.toFixed(0)});
+  });
+  var alt=h('details',{class:'alt'},h('summary',{text:'Can not tap? Choose a part from a list'}),
+    h('div',{class:'chips'},FIND.map(function(k){return h('button',{class:'btn',type:'button',text:FINDNAME[k],onclick:function(){pick(k,null);}});})));
+  return h('div',{class:'card stack'},
+    h('div',{class:'qmeta',text:'Find the feature · '+(S.qi+1)+' of '+FIND.length}),
+    h('p',{class:'qtext',text:'Tap the '+FINDNAME[key]+'.'}),
+    box,fb,alt);
+}
+
+function tally(items){
+  var t={};
+  items.forEach(function(i){var c=t[i.c]||(t[i.c]={n:0,ok:0});c.n++;c.ok+=i.ok;});
+  return t;
+}
+function endView(){
+  var doc=buildDoc();
+  var p=pct(doc.right,doc.n);
+  var stars=p>=85?3:p>=65?2:1;
+  var t=tally(doc.items);
+  var bars=h('div',{class:'stack'});
+  Object.keys(CONCEPTS).forEach(function(c){
+    if(!t[c]) return;
+    var v=pct(t[c].ok,t[c].n),stt=status(v);
+    bars.append(h('div',{class:'cbar'},
+      h('span',{text:CONCEPTS[c].name}),
+      h('div',{class:'track'},h('div',{class:'fill '+stt,style:'width:'+v+'%'})),
+      h('span',{class:'v',text:STUDENT_TXT[stt]+' · '+t[c].ok+'/'+t[c].n})));
+  });
+  var mins=Math.max(1,Math.round((S.finished-S.started)/60000));
+  var code=h('textarea',{class:'code',readonly:true,'aria-label':'Results code',rows:'4'});
+  code.value=makeCode();
+  var copyMsg=h('span',{class:'muted'});
+  var cp=h('div',{id:'codepanel',class:'warnbox stack',hidden:true},
+    h('strong',{text:'Your results did not reach your teacher automatically.'}),
+    h('p',{text:'Copy this code and give it to your teacher.'}),code,
+    h('div',null,h('button',{class:'btn',type:'button',text:'Copy code',onclick:function(){
+      var ok=function(){copyMsg.textContent=' Copied.';};
+      var fail=function(){code.focus();code.select();copyMsg.textContent=' Press Ctrl+C (or Cmd+C) to copy.';};
+      try{navigator.clipboard.writeText(code.value).then(ok,fail);}catch(e){fail();}
+    }}),copyMsg));
+  var withData=Object.keys(t).filter(function(c){return t[c].n>0;});
+  var best=withData.slice().sort(function(a,b){return pct(t[b].ok,t[b].n)-pct(t[a].ok,t[a].n);})[0];
+  var worst=withData.slice().sort(function(a,b){return pct(t[a].ok,t[a].n)-pct(t[b].ok,t[b].n);})[0];
+  return h('div',{class:'stack'},
+    h('div',{class:'hd'},h('div',null,h('div',{class:'brand',text:'Plate Quest'}),null),h('span',{class:'savebadge'})),
+    h('div',{class:'card stack'},
+      h('h2',{text:'Quest complete'}),
+      h('div',{class:'stars','aria-label':stars+' out of 3 stars',text:'★'.repeat(stars)+'☆'.repeat(3-stars)}),
+      h('p',{text:'You got '+doc.right+' of '+doc.n+' right on the first try and earned '+doc.pts+' points in about '+mins+' min.'}),
+      best&&pct(t[best].ok,t[best].n)>=80?h('p',null,'Strongest topic: ',h('strong',{text:CONCEPTS[best].name})):null,
+      worst&&pct(t[worst].ok,t[worst].n)<80?h('p',null,'Practise next: ',h('strong',{text:CONCEPTS[worst].name})):null),
+    h('div',{class:'card stack'},h('h3',{text:'How you did by topic'}),bars),
+    cp,
+    h('div',null,h('button',{class:'btn primary',type:'button',text:'Play again',onclick:function(){resetGame();S.view='intro';render();}})),
+    h('div',{class:'foot'},h('button',{class:'link',type:'button',text:'Teacher results',onclick:function(){S.view='teacher';render();}}))
+  );
+}
+
+/* ---------- teacher ---------- */
+var T={attempts:[],imported:[],block:'all',latest:true,unsub:null,loaded:false,slow:false,can:null,err:'',started:false};
+
+function teacherView(){
+  var imsg=h('p',{class:'muted',id:'imsg','aria-live':'polite'});
+  var ta=h('textarea',{class:'code',id:'imp','aria-label':'Student results code',placeholder:'Paste a student results code here',rows:'3'});
+  var root=h('div',{class:'stack'},
+    h('div',{class:'hd'},h('h2',{text:'Plate Quest results'}),
+      h('button',{class:'btn',type:'button',text:'Back to the game',onclick:function(){S.view='intro';render();}})),
+    h('div',{id:'tdata',class:'stack'}),
+    h('details',{class:'card'},
+      h('summary',{text:'Add a student results code'}),
+      h('div',{class:'stack',style:'margin-top:12px'},
+        h('p',{class:'muted',text:'Use this if a student saw a code on their last screen because their results did not save automatically.'}),
+        ta,
+        h('div',null,h('button',{class:'btn',type:'button',text:'Add results',onclick:function(){importCode(ta.value,imsg,ta);}})),imsg))
+  );
+  startTeacher();
+  return root;
+}
+async function startTeacher(){
+  await dbReady;
+  if(USER){try{T.can=await USER.canEdit();}catch(e){T.can=null;}}
+  paintTeacher();
+  if(T.can===false||!DB||T.unsub) return;
+  T.slow=false;
+  var tm=setTimeout(function(){if(!T.loaded){T.slow=true;paintTeacher();}},10000);
+  try{
+    T.unsub=DB.collection('attempts').onSnapshot(function(snap){
+      clearTimeout(tm);T.loaded=true;T.err='';
+      T.attempts=snap.docs.map(function(d){var x=d.data()||{};x.id=d.id;return x;});
+      if(S.view==='teacher') paintTeacher();
+    },function(e){clearTimeout(tm);T.err=(e&&e.code)||'unavailable';T.unsub=null;if(S.view==='teacher')paintTeacher();});
+  }catch(e){T.err='unavailable';}
+}
+function importCode(txt,msg,ta){
+  try{
+    var d=JSON.parse(decodeURIComponent(escape(atob(String(txt).trim()))));
+    if(!d||typeof d.name!=='string'||!Array.isArray(d.items)) throw new Error('shape');
+    var b=Number(d.block)||0;
+    var items=d.items.filter(function(i){return i&&typeof i.id==='string'&&CONCEPTS[i.c];}).slice(0,60).map(function(i){return {id:i.id.slice(0,20),c:i.c,ok:i.ok?1:0,ch:String(i.ch||'').slice(0,80),tr:Number(i.tr)||1};});
+    var doc={id:'imp'+Date.now(),name:d.name.slice(0,40),block:b,nk:'imp'+Date.now()+Math.random(),t0:String(d.t0||''),t1:d.t1?String(d.t1):null,upd:String(d.upd||''),stages:Number(d.stages)||0,done:!!d.done,pts:Number(d.pts)||0,items:items,imported:true};
+    doc.right=items.reduce(function(a,i){return a+i.ok;},0);doc.n=items.length;
+    T.imported.push(doc);ta.value='';msg.textContent='Added one student result.';paintTeacher();
+  }catch(e){msg.textContent='That code could not be read. Check that it was copied completely.';}
+}
+function dataset(){
+  var rows=T.attempts.concat(T.imported).filter(function(r){return r&&Array.isArray(r.items)&&r.name;});
+  if(T.block!=='all') rows=rows.filter(function(r){return String(r.block)===T.block;});
+  if(T.latest){
+    var m={};
+    rows.slice().sort(function(a,b){return String(a.upd||'')<String(b.upd||'')?-1:1;}).forEach(function(r){m[r.nk||r.id]=r;});
+    rows=Object.keys(m).map(function(k){return m[k];});
+  }
+  rows.sort(function(a,b){return (Number(a.block)-Number(b.block))||String(a.name).localeCompare(String(b.name));});
+  return rows;
+}
+function minutesOf(r){
+  if(!r.t0||!r.t1) return null;
+  var m=(Date.parse(r.t1)-Date.parse(r.t0))/60000;
+  return isFinite(m)?Math.max(0.5,Math.round(m*10)/10):null;
+}
+function analyze(rows){
+  var byC={},byI={};
+  rows.forEach(function(r){r.items.forEach(function(it){
+    var c=byC[it.c]||(byC[it.c]={n:0,ok:0});c.n++;c.ok+=it.ok;
+    var i=byI[it.id]||(byI[it.id]={n:0,ok:0,w:{}});i.n++;i.ok+=it.ok;
+    if(!it.ok&&it.ch) i.w[it.ch]=(i.w[it.ch]||0)+1;
+  });});
+  return {byC:byC,byI:byI};
+}
+function csvCell(v){v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v)) v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
+function makeCsv(rows){
+  var cs=Object.keys(CONCEPTS);
+  var head=['Student','Status','Stages finished','Right first try','Answered','Percent','Minutes'].concat(cs.map(function(c){return CONCEPTS[c].name+' %';})).concat(['Missed questions']);
+  var lines=[head.map(csvCell).join(',')];
+  rows.forEach(function(r,ri){
+    var t=tally(r.items);
+    var missed=r.items.filter(function(i){return !i.ok;}).map(function(i){return META[i.id]?META[i.id].q:i.id;}).join(' | ');
+    var line=['Student '+(ri+1),r.done?'Finished':'In progress',r.stages||0,r.right,r.n,pct(r.right,r.n),minutesOf(r)==null?'':minutesOf(r)]
+      .concat(cs.map(function(c){return t[c]?pct(t[c].ok,t[c].n):'';})).concat([missed]);
+    lines.push(line.map(csvCell).join(','));
+  });
+  return lines.join('\r\n');
+}
+function paintTeacher(){
+  var box=$('#tdata');if(!box) return;
+  box.replaceChildren();
+  if(T.can===false){box.append(h('p',{class:'note',text:'Results are only visible to the teacher who owns this game. Students can go back and keep playing.'}));return;}
+  if(!DB&&!T.imported.length){
+    box.append(h('p',{class:'note',text:'Saved results are not available in this view. Open the game from your own Claude account, or add student codes below.'}));
+  }
+  if(DB&&!T.loaded&&!T.err){box.append(h('p',{class:'muted',text:T.slow?'Still connecting to saved results. This can take a moment.':'Loading results…'}));}
+  if(T.err){box.append(h('p',{class:'warnbox',text:'Saved results could not be loaded right now. Reopen this page to try again.'}));}
+  var rows=dataset();
+  // filters
+  var fl=h('div',{class:'filters',role:'group','aria-label':'Filter by block'});
+  ['all'].concat(BLOCKS.map(String)).forEach(function(b){
+    fl.append(h('button',{class:'f'+(T.block===b?' on':''),type:'button','aria-pressed':T.block===b?'true':'false',text:b==='all'?'All blocks':'Block '+b,onclick:function(){T.block=b;paintTeacher();}}));
+  });
+  var lt=h('input',{type:'checkbox',id:'lt'});lt.checked=T.latest;
+  lt.addEventListener('change',function(){T.latest=lt.checked;paintTeacher();});
+  var tools=h('div',{class:'tools'});
+  if(DL&&rows.length){
+    tools.append(h('button',{class:'btn',type:'button',text:'Download CSV',onclick:function(){
+      DL.save({filename:'plate-quest-results.csv',data:makeCsv(rows)}).catch(function(){});
+    }}));
+  }
+  box.append(tools);
+  if(!rows.length){
+    box.append(h('div',{class:'card'},h('p',{text:'No results yet.'}),h('p',{class:'muted',text:'Each student appears here as soon as they start. Their answers update after every question.'})));
+    return;
+  }
+  var an=analyze(rows);
+  var tot=rows.reduce(function(a,r){return {ok:a.ok+r.right,n:a.n+r.n};},{ok:0,n:0});
+  var fin=rows.filter(function(r){return r.done;});
+  var mins=fin.map(minutesOf).filter(function(m){return m!=null;});
+  var avgMin=mins.length?Math.round(10*mins.reduce(function(a,b){return a+b;},0)/mins.length)/10:null;
+  box.append(h('div',{class:'sum'},
+    h('div',null,h('b',{text:String(rows.length)}),h('span',{text:'students'})),
+    h('div',null,h('b',{text:String(fin.length)}),h('span',{text:'finished'})),
+    h('div',null,h('b',{text:tot.n?pct(tot.ok,tot.n)+'%':'—'}),h('span',{text:'right on first try'})),
+    h('div',null,h('b',{text:avgMin==null?'—':avgMin+' min'}),h('span',{text:'average time to finish'}))));
+  // concepts
+  var cs=Object.keys(CONCEPTS).map(function(c){var d=an.byC[c];return {c:c,n:d?d.n:0,ok:d?d.ok:0,p:d?pct(d.ok,d.n):null};})
+    .sort(function(a,b){return (a.p==null?999:a.p)-(b.p==null?999:b.p);});
+  var cb=h('div',{class:'stack'});
+  cs.forEach(function(x){
+    var stt=x.p==null?'na':status(x.p);
+    cb.append(h('div',{class:'cbar'},
+      h('span',null,CONCEPTS[x.c].name),
+      h('div',{class:'track'},h('div',{class:'fill '+(stt==='na'?'':stt),style:'width:'+(x.p||0)+'%'})),
+      h('span',{class:'v'},x.p==null?'No data ':x.p+'% · ',h('span',{class:'tag '+stt,text:STATUS_TXT[stt]}))));
+  });
+  box.append(h('section',{class:'card sec'},h('h3',{text:'Where the class is stuck'}),h('p',{class:'muted',text:'Share of first-try answers that were right, lowest first. Reteach means under 60%.'}),cb));
+  // questions
+  var qs=Object.keys(an.byI).map(function(id){var d=an.byI[id];return {id:id,n:d.n,ok:d.ok,p:pct(d.ok,d.n),w:d.w};})
+    .filter(function(q){return META[q.id]&&q.p<100;}).sort(function(a,b){return a.p-b.p||b.n-a.n;}).slice(0,6);
+  var ql=h('div');
+  if(!qs.length) ql.append(h('p',{class:'muted',text:'Every question answered so far was right on the first try.'}));
+  qs.forEach(function(q){
+    var wr=Object.keys(q.w).sort(function(a,b){return q.w[b]-q.w[a];})[0];
+    ql.append(h('div',{class:'miss'},
+      h('strong',{text:META[q.id].q}),
+      h('span',{class:'muted',text:q.ok+' of '+q.n+' right ('+q.p+'%) · '+CONCEPTS[META[q.id].c].name}),
+      wr?h('span',null,'Most common wrong answer: ',h('em',{text:wr})):null));
+  });
+  box.append(h('section',{class:'card sec'},h('h3',{text:'Most-missed questions'}),ql));
+  // students
+  var tb=h('tbody');
+  rows.forEach(function(r,ri){
+    var t=tally(r.items);
+    var need=Object.keys(t).filter(function(c){return t[c].n>=2&&pct(t[c].ok,t[c].n)<60;});
+    var m=minutesOf(r);
+    var rm=h('button',{class:'link',type:'button',text:'Remove'}),armed=false;
+    rm.addEventListener('click',function(){
+      if(!armed){armed=true;rm.textContent='Confirm remove';setTimeout(function(){armed=false;rm.textContent='Remove';},4000);return;}
+      if(r.imported){T.imported=T.imported.filter(function(x){return x!==r;});paintTeacher();}
+      else if(DB){DB.collection('attempts').doc(r.id).delete().catch(function(){});}
+    });
+    tb.append(h('tr',null,
+      h('td',null,'Student '+(ri+1),r.imported?h('span',{class:'muted',text:' (added from code)'}):null),
+      h('td',{class:'num',text:r.done?'Finished':'Stage '+Math.min(5,(r.stages||0)+1)+' of 5'}),
+      h('td',{class:'num',text:r.right+'/'+r.n+(r.n?' ('+pct(r.right,r.n)+'%)':'')}),
+      h('td',{class:'num',text:m==null?'—':m+' min'}),
+      h('td',null,need.length?need.map(function(c){return h('span',{class:'tag reteach',style:'margin:0 6px 4px 0',text:CONCEPTS[c].name});}):h('span',{class:'muted',text:r.n?'None flagged':'—'})),
+      h('td',null,rm)));
+  });
+  box.append(h('section',{class:'sec'},h('h3',{text:'Students'}),
+    h('div',{class:'tblwrap'},h('table',null,
+      h('thead',null,h('tr',null,['Student','Progress','Score','Time','Needs review',''].map(function(x){return h('th',{text:x});}))),tb))));
+}
+
+render();
+})();
+</script>
+
+</body></html>
